@@ -8,7 +8,7 @@ export const PROVIDERS: Record<
   openrouter: {
     label: 'OpenRouter',
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
-    defaultModel: 'openai/gpt-4.1-mini',
+    defaultModel: 'openrouter/free',
     keyHint: 'sk-or-v1-...',
     keyUrl: 'https://openrouter.ai/keys',
   },
@@ -96,14 +96,18 @@ export async function generateForge({
     headers['X-Title'] = 'LocalAdForge'
   }
 
+  const resolvedModel = model.trim() || config.defaultModel
+  // The free router can land on models without JSON mode; extractJson handles plain text.
+  const supportsJsonMode = resolvedModel !== 'openrouter/free'
+
   const res = await fetch(config.endpoint, {
     method: 'POST',
     headers,
     signal,
     body: JSON.stringify({
-      model: model.trim() || config.defaultModel,
+      model: resolvedModel,
       temperature: 0.85,
-      response_format: { type: 'json_object' },
+      ...(supportsJsonMode && { response_format: { type: 'json_object' } }),
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: buildUserPrompt(input) },
